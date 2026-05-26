@@ -16,9 +16,8 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from inference import SentimentModel
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from inference import SentimentModel
 
 logging.basicConfig(level = logging.INFO, format = "%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)

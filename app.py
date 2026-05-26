@@ -12,9 +12,8 @@ from pathlib import Path
 import requests
 import streamlit as st
 
-from inference import SentimentModel
-
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+from inference import SentimentModel
 
 API_URL = os.environ.get("API_URL", "http://localhost:8000")
 
@@ -50,7 +49,7 @@ st.caption("Type a movie review. The model predicts positive or negative. The UI
 if api_available():
     st.info(f"Connected to FastAPI backend at {API_URL}")
 else:
-    st.warning("API not reachable. Using in-proces model fallback.")
+    st.warning("API not reachable. Using in-process model fallback.")
 
 EXAMPLES = {
     "— pick an example —": "",
