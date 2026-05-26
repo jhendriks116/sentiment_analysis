@@ -1,35 +1,35 @@
-import os
-import pandas as pd
+"""Load the IMDb Large Movie Review dataset.
 
-def load_imdb_data(base_path):
-    data = []
-    #Loops through train and test folders
-    for split in ["train", "test"]:
-        #Loops though sentiment folders
-        for sentiment in ["pos", "neg"]:
-            folder = os.path.join(base_path, split, sentiment)
+The dataset ships as individual .txt files. This loader does not merge train+test
+and reshuffle. The canonical split exists so results are comparable to the polished
+literature.
+"""
 
-            if not os.path.exists(folder):
-                raise FileNotFoundError(f"Missing folder: {folder}")
+from __future__ import annotations
 
-            #Read text files in folder
-            for filename in os.listdir(folder):
-                file_path = os.path.join(folder, filename)
+import logging
+from pathlib import Path
 
-                with open(file_path, "r", encoding = 'utf-8') as f:
-                    review = f.read()
-                
-                #Assign correct labels to sentiment
-                if sentiment == "pos":
-                    label = "positive"
-                else:
-                    label = "negative"
+logger = logging.getLogger(__name__)
 
-                #Stores review and append data
-                data.append({
-                    "review": review,
-                    "sentiment": label
-                })
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data" / "aclImdb"
+
+def load_imdb_split(split: str, data_dir: Path = DATA_DIR) -> tuple[list[str], list[str]]:
+    #Return (texts, labels) for either 'train' or 'test' split
+    if split not in {"train", "test"}:
+        raise ValueError(f"Split must be 'train' or 'test. Received: {split}")
     
-    #Convert data into DataFrame
-    return pd.DataFrame(data)
+    texts: list[str] = []
+    labels: list[str] = []
+    for folder, label in (("pos", "positive"), ("neg", "negative")):
+        path = data_dir / split / folder
+        if not path.exists():
+            raise FileNotFoundError(f"Missing {path}. Download the IMDb data and extract to {data_dir}. See README for furhter instructions.")
+        
+        for file in sorted(path.glob("*.txt")):
+            texts.append(file.read_text(encoding = "utf-8"))
+            labels.append(label)
+
+    logger.info("Loaded %d reviews from %s split", len(texts), split)
+    return texts, labels
