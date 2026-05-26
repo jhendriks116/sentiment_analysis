@@ -27,7 +27,7 @@ logging.basicConfig(level = logging.INFO, format = "%(asctime)s %(levelname)s %(
 logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent.parent
-MODEL_PATH = ROOT / "models" / "sentiment_pipeline-joblib"
+MODEL_PATH = ROOT / "models" / "sentiment_pipeline.joblib"
 METRICS_PATH = ROOT / "models" / "metrics.json"
 
 def build_pipeline() -> Pipeline:
