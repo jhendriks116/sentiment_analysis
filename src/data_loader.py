@@ -28,7 +28,9 @@ def load_imdb_split(split: str, data_dir: Path = DATA_DIR) -> tuple[list[str], l
             raise FileNotFoundError(f"Missing {path}. Download the IMDb data and extract to {data_dir}. See README for furhter instructions.")
         
         for file in sorted(path.glob("*.txt")):
-            texts.append(file.read_text(encoding = "utf-8"))
+            if file.name.startswith("._"):
+                continue
+            texts.append(file.read_text(encoding = "utf-8", errors = "ignore"))
             labels.append(label)
 
     logger.info("Loaded %d reviews from %s split", len(texts), split)
