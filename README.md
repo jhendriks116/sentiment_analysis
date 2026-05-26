@@ -1,22 +1,34 @@
-Project Overview
+# Movie Review Sentiment Analyzer Project Overview
 
-This project is a binary sentiment analysis system built using machine learning techniques to classify IMDb movie reviews as either positive or negative. The model is trained on the IMDb Large Movie Review Dataset and uses TD-IDF feature extraction with a Logistic Regression Classifier.
+This project is a deployed, end-to-end sentiment classification system that labels movie reviews as positive or negative. It is built to demonstrate the full ML lifecycle, being a persisted artifact, a clean inference layer, a test suite, and a live interactive demo.
 
 The project is designed with clean, modular Python architecture and demonstrates common best practices in both fields of data science and software engineering.
 
-This project demonstrates:
-- Natural Language Processing (NLP)
-- Text preprocessing and cleaning
-- Feature engineering
-- Supervised machine learning
-- Model evaluation and interpretation
-- Modular Python structure
+---
 
-Problem Statement
+## Results
+ 
+Trained on the IMDb Large Movie Review Dataset (canonical 25k/25k split),
+TF-IDF (unigram + bigram, 20k features) + Logistic Regression:
+ 
+| Metric | Score |
+|---|---|
+| Accuracy | _run `python src/train.py` and paste the real number here (~0.89)_ |
+| Precision (macro) | _…_ |
+| Recall (macro) | _…_ |
+| F1 (macro) | _…_ |
+ 
+> Numbers are written automatically to `models/metrics.json` on training.
+ 
+---
+
+## Problem Statement
 
 Movie reviews contain a lot of information about public opinion that can be automatically analysed and categorised based on public perception. The goal of this project is to build a model that can accurately classify the sentiment of unseen movie reviews.
 
-Dataset
+---
+
+## Dataset
 
 IMDb Large Movie Review Dataset (v1.0)
 - 50,000 labelled reviews
@@ -24,132 +36,139 @@ IMDb Large Movie Review Dataset (v1.0)
 - Split into training and testing
 - Stored as individual .txt files
 
-Folder Structure
+---
 
-aclImdb/
-├── train/
-│   ├── pos/
-│   ├── neg/
-│   └── unsup/
-└── test/
-    ├── pos/
-    └── neg/
-Note: The unsup folder is not used in this project
+## Architecture
+```
+                    ┌─────────────────────┐
+   browser ───────▶ │  Streamlit UI        │   (app.py, :8501)
+                    │  thin HTTP client    │
+                    └──────────┬───────────┘
+                               │ POST /predict (HTTP/JSON)
+                               ▼
+                    ┌─────────────────────┐
+                    │  FastAPI backend     │   (src/api.py, :8000, /docs)
+                    │  validation + serving│
+                    └──────────┬───────────┘
+                               │ imports
+                               ▼
+                    ┌─────────────────────┐
+                    │  SentimentModel      │   (src/inference.py)
+                    │  framework-agnostic  │
+                    └─────────────────────┘
+```
+The UI calls the API over HTTP. If the API is unreachable, it falls back to loading the model in-process, allowing the demo to continue working as a single app.
 
-Dataset source:
+---
+
+## Folder Structure
+
+```
+sentiment_deploy/
+├── app.py                  # Streamlit UI — thin HTTP client (with local fallback)
+├── src/
+│   ├── data_loader.py      # Loads IMDb canonical split
+│   ├── preprocessing.py    # Negation-preserving text cleaner
+│   ├── train.py            # Trains Pipeline, reports metrics, persists model
+│   ├── inference.py        # SentimentModel — reusable inference core
+│   └── api.py              # FastAPI service (validation + serving layer)
+├── tests/
+│   ├── test_pipeline.py    # preprocessing + inference
+│   └── test_api.py         # API endpoints + validation
+├── models/                 # Trained pipeline lands here (committed for the demo)
+├── Dockerfile.api          # Backend image
+├── Dockerfile.ui           # Frontend image
+├── docker-compose.yml      # Runs both services together
+├── requirements.txt
+└── .gitignore
+```
+
+---
+
+## Dataset source:
 https://ai.stanford.edu/~amaas/data/sentiment/
 
-Dataset Exclusion
-Due to its large size, the IMDb Dataset is not included in this reporistory.
+## Dataset Exclusion
+Due to its large size, the IMDb Dataset is not included in this repository.
 
 The following rule is defined in .gitignore:
 data/aclImdb/
 
-This ensures:
-- A lightweight repository
-- Faster cloning
+---
 
-How to Add the Dataset Locally
+## How to Add the Dataset Locally
+```bash
+pip install -r requirements.txt
+```
+
 1. Download the dataset from the dataset source:
 https://ai.stanford.edu/~amaas/data/sentiment/
 
-2. Extract the .tar file into:
-data/aclImdb/
+2. Train models. This creates models/sentiment_pipeline.joblib & metrics.json.
+```
+python src/train.py
+```
 
-3. Ensure the folder structure matches the layout shown above.
+3. Run tests
+```pytest -q
+```
 
-Once added locally, the project will run wihout any further modification.
+**Two service stack (shows the full architecture):**
 
-Technologies Used
+```bash
+# Terminal 1 - start the API backend (interactive docs at http://localhost:8000/docs)
+uvicorn api:app --app-dir src --port 8000
+#Terminal 2 - start the UI, pointed at the backend
+streamlit run app.py
+```
+
+**Or run both in containers with one command:**
+
+```bash
+docker compose up --build
+# UI  - http://localhost:8501
+# API - http://localhost:8000/docs
+```
+
+**To call the API directly:**
+
+```bash
+curl -X POST http://localhost:8000/predict \
+    -H "Content-Type: application/json" \
+    -d '{"text": "an absolute masterpiece"}'
+# {"label":"positive","confidence":0.93}
+```
+
+---
+
+## Technologies Used
 - Python 3
 - Pandas - for data handling
 - Regular Expressions (re) - for text cleaning
 - Scikit-learn - for machine learning
 - Matplotlib & Seaborn - for data visualisation
+- Streamlit app - for UI
+- FastAPI - for backend
 
-Project Workflow
-1. Data Loading
-- Reads raw review text files from IMDb Dataset folder
-- Assigns sentiment labels based on folder structure
-- Combines training and test data into a single DataFrame
+---
 
-2. Exploratory Data Analysis (EDA)
-- Visualise sentiment distribution
-- Analyse and visualise review length distribution
+## Deployment
 
-3. Text Processing
-Each review undergoes the following preprocessing steps:
-- Lowercasing
-- Remove punctuations and numbers
-- Tokenisation
-- Remove English stop words
-- Recombine cleaned tokens into a single string
+**Option A - single Streamlit Space(simple clickable link)**
+The Streamlit app falls back to the in process model when no API is set, so it runs standalone.
 
-4. Feature Engineering
-- TF-IDF Vectorisation
-- Unigrams and bigrams
-- Limits vocabulary size to the top 5,000 features
+**Option B - two services (shows the production architecture)**
+Deploy FastAPI backend as a Docker service, then deploy the Streamlit UI separately and set its 'API_URL' env var to the backend's public URL.
 
-5. Model Training
-- Logistic Regression classifier
-- 80/20 train-test split
-- Stratified sampling to preserve class balance
+---
 
-6. Model Evaluation
-- Classification report (precision, recall, F1-score)
-- Confusion matrix visualisation using a heatmap
+## Limitations
 
-7. Prediction
-- Custom function to predict sentiment for new, unseen text input
+- TF-IDF + LR has no understanding of context beyond bigrams. Sarcasm and long-range negation can still fool it. A transformer baseline is the natural next iteration.
+- Trained on movie reviews. Performance will drop on other domains.
 
-Results
-- The model achieves strong performance on unseen data.
-- Balanced precision and recall across both sentiment labels.
-- Clear separation between positive and negative reviews.
+---
 
-How to Run the Project
+## Author
 
-1. Clone Repository
-git clone https://github.com/jhendriks116/sentiment_analysis_imdb.git
-cd sentiment_analysis_imdb
-
-2. Install Dependencies
-pip install pandas nltk scikit-learn matplotlib seaborn
-
-3. Add the Dataset
-Download and extract the IMDb dataset into:
-data/aclImdb/
-
-4. Run Script
-python src/sentiment_analysis.py
-
-Project Structure
-sentiment_analysis/
-├── data/
-│   └── aclImdb/                # Ignored by Git (.gitignore)
-├── src/
-│   ├── sentiment_analysis.py   # Main entry point
-│   ├── data_loader.py          # Dataset loading logic
-│   ├── preprocessing.py        # Text cleaning
-│   ├── model.py                # Vectoriser and model builders
-│   ├── evaluate.py             # Evaluation and plotting
-│   └── eda.py                  # Exploratory data analysis
-├── .gitignore
-├── README.md
-
-
-Feature Improvements
-- Experiment with Naive Bayes and SVM as alternative classifiers
-- Use word embedding (eg. Word2Vec, GloVe)
-- Add neutral sentiment classification
-- Save and reload trained models
-- Add unit tests
-- Deploy as a web application (Flask or FastAPI)
-
-References
-- Maas et al. (2011). Learning Word Vectors for Sentiment Analysis
-- IMDb Large Movie Review Dataset
-- Scikit-learn Documentation
-
-Author
 Jordan Hendriks

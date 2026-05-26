@@ -1,4 +1,17 @@
-pandas
+#Core ML
 scikit-learn
-matplotlib
-seaborn
+joblib
+pandas
+
+#Serving - FastAPI backend
+fastapi
+uvicorn
+pydantic
+
+#UI - Streamlit client
+streamlit
+requests
+
+#Testing
+pytest
+httpx

@@ -1,17 +1,26 @@
 #Ignore large datasets
-data/aclImdb/
+data/
 
 #Ignore Python cache files
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
 
 #Ignore virtual environments
 venv/
+venv/
+env/
 .env/
+*.log
+.venv/
 
 #Ignore OS files
 .DS_Store
+._*
+Thumbs.db
+.vscode/
+.idea/
 
 #Ignore model artifacts
-*.joblib
-*.pkl
+models/*.joblib
+models/metrics.json
