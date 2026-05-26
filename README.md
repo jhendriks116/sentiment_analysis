@@ -110,7 +110,8 @@ python src/train.py
 ```
 
 3. Run tests
-```pytest -q
+```
+pytest -q
 ```
 
 **Two service stack (shows the full architecture):**
